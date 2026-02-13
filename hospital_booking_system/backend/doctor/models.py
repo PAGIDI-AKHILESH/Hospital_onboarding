@@ -117,13 +117,16 @@ class AppointmentSlot(models.Model):
     def __str__(self):
         return f"{self.doctor} | {self.date} {self.start_time}-{self.end_time}"
 
-class Appointment(models.Model):
-    STATUS_CHOICES = (
-        ('BOOKED', 'Booked'),
-        ('CANCELLED', 'Cancelled'),
-        ('COMPLETED', 'Completed'),
-    )
+class AppointmentStatus(models.TextChoices):
+    BOOKED = "BOOKED", "Booked"
+    ARRIVED = "ARRIVED", "Arrived"
+    IN_CONSULTATION = "IN_CONSULTATION", "In Consultation"
+    COMPLETED = "COMPLETED", "Completed"
+    NO_SHOW = "NO_SHOW", "No Show"
+    CANCELLED = "CANCELLED", "Cancelled"
 
+
+class Appointment(models.Model):
     appointment_slot = models.ForeignKey(
         AppointmentSlot,
         on_delete=models.PROTECT,
@@ -136,10 +139,10 @@ class Appointment(models.Model):
 
     status = models.CharField(
         max_length=20,
-        choices=STATUS_CHOICES,
-        default='BOOKED'
+        choices=AppointmentStatus.choices,
+        default=AppointmentStatus.BOOKED
     )
-
+    arrived_at = models.DateTimeField(null=True, blank=True)
     booked_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
