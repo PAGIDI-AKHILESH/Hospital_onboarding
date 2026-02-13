@@ -12,6 +12,8 @@ from doctor.services.booking_service import (
     reschedule_appointment,
 )
 from doctor.models import Appointment
+from rest_framework.permissions import IsAuthenticated
+from accounts.models import UserProfile
 
 
 class BookAppointmentAPIView(APIView):
@@ -95,21 +97,23 @@ class AvailableAppointmentSlotsAPIView(APIView):
         return Response(data, status=status.HTTP_200_OK)
 
 class MyAppointmentsAPIView(APIView):
-    """
-    GET API to list a patient's appointments using phone number
-    """
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        patient_phone = request.query_params.get('patient_phone')
+        user = request.user
 
-        if not patient_phone:
+        # Ensure user is a patient
+        if not hasattr(user, 'profile') or user.profile.role != 'PATIENT':
             return Response(
-                {"error": "patient_phone query parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Only patients can access this endpoint"},
+                status=status.HTTP_403_FORBIDDEN
             )
 
+        patient_profile = user.patient_profile
+        phone = patient_profile.phone
+
         appointments = Appointment.objects.filter(
-            patient_phone=patient_phone
+            patient_phone=phone
         ).select_related(
             'appointment_slot',
             'appointment_slot__doctor'
@@ -205,3 +209,4 @@ class RescheduleAppointmentAPIView(APIView):
                 {"error": e.message},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
